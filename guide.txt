@@ -1,0 +1,8 @@
+command to activate python env window 
+1-> py -m venv .venv
+2-> .venv\Scripts\activate
+
+# Install boto3 (the AWS SDK for Python, used to interact with databases like DynamoDB) 
+# and freeze it into your requirements.txt:
+pip install boto3
+pip freeze > requirements.txt
