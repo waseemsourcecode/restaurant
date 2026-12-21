@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta, timezone
-import json 
+import json
+from customer.auth.password import verify_password, create_auth_token
 from db import get_connection
-from handlers.auth.password import verify_password, create_auth_token
+from customer.handlers.db_schemas import db_schema
 
 MAX_FAILED_ATTEMPTS = 5
 LOCK_MINUTES = 15
+
 
 def login_user(raw_body):
     try:
@@ -46,9 +48,9 @@ def login_user(raw_body):
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """
+                f"""
                 SELECT id, email, password_hash, failed_attempts, locked_until
-                FROM users
+                FROM {db_schema.tables.CUSTOMERS}
                 WHERE email = %s;
                 """,
                 (email,),
@@ -84,8 +86,8 @@ def login_user(raw_body):
                 if new_attempts >= MAX_FAILED_ATTEMPTS:
                     lock_time = now + timedelta(minutes=LOCK_MINUTES)
                     cur.execute(
-                        """
-                        UPDATE users
+                        f"""
+                        UPDATE {db_schema.tables.CUSTOMERS}
                         SET failed_attempts = %s, locked_until = %s
                         WHERE id = %s;
                         """,
@@ -102,7 +104,7 @@ def login_user(raw_body):
                     }
 
                 cur.execute(
-                    "UPDATE users SET failed_attempts = %s WHERE id = %s;",
+                    f"UPDATE {db_schema.tables.CUSTOMERS} SET failed_attempts = %s WHERE id = %s;",
                     (new_attempts, user["id"]),
                 )
                 conn.commit()
@@ -114,7 +116,7 @@ def login_user(raw_body):
 
             # 3. Correct password -> reset failed_attempts and lock
             cur.execute(
-                "UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = %s;",
+                f"UPDATE {db_schema.tables.CUSTOMERS} SET failed_attempts = 0, locked_until = NULL WHERE id = %s;",
                 (user["id"],),
             )
         conn.commit()

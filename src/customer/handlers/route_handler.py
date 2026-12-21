@@ -1,10 +1,10 @@
-from handlers.auth.login_user import login_user 
-from handlers.auth.get_user import get_user
-from handlers.auth.register_user import register_user
-from handlers.inventory.stocks import update_stock
-from handlers.inventory.menus import get_menu
-from handlers.inventory.orders import cancel_order, create_order, get_orders
-from handlers.media.images import get_image, upload_image, upload_image
+from customer.auth.login_user import login_user 
+from customer.auth.get_customer_profile import get_customer_profile
+from customer.auth.register_user import register_user
+from customer.inventory.stocks import update_stock
+from customer.inventory.menus import get_menu
+from customer.inventory.orders import cancel_order, create_order, get_orders
+from customer.media.images import get_image, upload_image, upload_image
 
 
 def route_request(method, path, event):
@@ -13,7 +13,7 @@ def route_request(method, path, event):
          ("POST", "/login"): lambda: login_user(event.get("body")),
         ("POST", "/register"): lambda: register_user(event.get("body")),
             # PROFILE ROUTING
-        ("GET", "/users"): lambda: get_user(event.get("queryStringParameters")),
+        ("GET", "/customer/profile"): lambda: get_customer_profile(event.get("headers")),
         # INVENTORY ROUTING
         ("GET", "/menu"): lambda: get_menu(),
         ("PUT", "/menu/stock"): lambda: update_stock(event.get("body")),

@@ -1,8 +1,9 @@
 import json
-import uuid
 import psycopg
 from db import get_connection
-from handlers.auth.password import hash_password 
+from customer.auth.password import hash_password
+from customer.handlers.db_handler import db_handler
+
 
 def register_user(raw_body):
     try:
@@ -57,19 +58,30 @@ def register_user(raw_body):
             "body": json.dumps({"error": "loc.lat and loc.lng must be valid numbers"}),
         }
 
-    # 3. Insert user into PostgreSQL 
+    # 3. Insert customer into PostgreSQL
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
                 password_hash = hash_password(password)
 
                 cur.execute(
-                    """
-                    INSERT INTO users (user_name, phone_number, email, landmark, latitude, longitude, pin_code, password_hash)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    RETURNING id, user_name, phone_number, email, landmark, latitude, longitude, pin_code;
+                    f"""
+                    INSERT INTO {db_handler.tables.CUSTOMER}
+                        (user_name, phone_number, email, landmark, latitude, longitude, pin_code, password_hash, user_role)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, user_name, phone_number, email, landmark, latitude, longitude, pin_code, user_role;
                     """,
-                    (user_name, phone_number, email, landmark, lat, lng, pin_code, password_hash),
+                    (
+                        user_name,
+                        phone_number,
+                        email,
+                        landmark,
+                        lat,
+                        lng,
+                        pin_code,
+                        password_hash,
+                        db_handler.roles.CUSTOMER,
+                    ),
                 )
                 user = cur.fetchone()
             conn.commit()
@@ -77,14 +89,14 @@ def register_user(raw_body):
         return {
             "statusCode": 409,
             "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "A user with this phone number or email already exists"}),
+            "body": json.dumps({"error": "A customer with this phone number or email already exists"}),
         }
 
     return {
         "statusCode": 201,
         "headers": {"Content-Type": "application/json"},
         "body": json.dumps({
-            "message": "User registered successfully",
+            "message": "Customer registered successfully",
             "user": {
                 "id": user["id"],
                 "user_name": user["user_name"],
@@ -93,6 +105,7 @@ def register_user(raw_body):
                 "landmark": user["landmark"],
                 "loc": {"lat": user["latitude"], "lng": user["longitude"]},
                 "pin_code": user["pin_code"],
+                "user_role": user["user_role"],
             },
         }),
     }

@@ -1,8 +1,14 @@
 import json
 import uuid
 from db import get_connection
-from handlers.supporters.db_handler import db_handler
-from handlers.auth.password import verify_auth_token
+from customer.handlers.db_schemas import db_schema
+from customer.auth.password import verify_auth_token
+
+def update_order_status_by_admin(raw_body,headers=None):
+    payload,auth_error = verify_auth_token(headers)
+    if auth_error:
+        return auth_error
+    
 
 
 def cancel_order(raw_body, headers=None):
@@ -35,7 +41,7 @@ def cancel_order(raw_body, headers=None):
         with conn.cursor() as cur:
             # 3. Lock the order row and check its current status
             cur.execute(
-                f"SELECT order_id, status FROM {db_handler.tables.ORDERS} WHERE order_id = %s FOR UPDATE;",
+                f"SELECT order_id, status FROM {db_schema.tables.ORDERS} WHERE order_id = %s FOR UPDATE;",
                 (order_id,),
             )
             order = cur.fetchone()
@@ -49,14 +55,14 @@ def cancel_order(raw_body, headers=None):
 
             current_status = (order["status"] or "").lower()
 
-            if current_status == db_handler.order_statuses.CANCELLED:
+            if current_status == db_schema.order_statuses.CANCELLED:
                 return {
                     "statusCode": 409,
                     "headers": {"Content-Type": "application/json"},
                     "body": json.dumps({"error": "Order is already cancelled"}),
                 }
 
-            if current_status == db_handler.order_statuses.COMPLETED:
+            if current_status == db_schema.order_statuses.COMPLETED:
                 return {
                     "statusCode": 409,
                     "headers": {"Content-Type": "application/json"},
@@ -65,8 +71,8 @@ def cancel_order(raw_body, headers=None):
 
             # 4. Update order status to cancelled
             cur.execute(
-                f"UPDATE {db_handler.tables.ORDERS} SET status = %s WHERE order_id = %s;",
-                (db_handler.order_statuses.CANCELLED, order_id),
+                f"UPDATE {db_schema.tables.ORDERS} SET status = %s WHERE order_id = %s;",
+                (db_schema.order_statuses.CANCELLED, order_id),
             )
 
         conn.commit()
@@ -78,7 +84,7 @@ def cancel_order(raw_body, headers=None):
             "message": "Order cancelled successfully",
             "order_id": order_id,
             "user_id": user_id,
-            "status": db_handler.order_statuses.CANCELLED,
+            "status": db_schema.order_statuses.CANCELLED,
         }),
     }
 
@@ -94,14 +100,14 @@ def get_orders(headers=None):
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                f"SELECT order_id, status FROM {db_handler.tables.ORDERS} WHERE user_id = %s ORDER BY created_at DESC;",
+                f"SELECT order_id, status FROM {db_schema.tables.ORDERS} WHERE user_id = %s ORDER BY created_at DESC;",
                 (user_id,),
             )
             orders = cur.fetchall()
 
             for order in orders:
                 cur.execute(
-                    f"SELECT item_name, quantity FROM {db_handler.tables.ORDER_ITEMS} WHERE order_id = %s;",
+                    f"SELECT item_name, quantity FROM {db_schema.tables.ORDER_ITEMS} WHERE order_id = %s;",
                     (order["order_id"],),
                 )
                 order["items"] = cur.fetchall()
@@ -161,7 +167,7 @@ def create_order(raw_body, headers=None):
             # 1. Check availability for every item BEFORE creating the order
             for item in items:
                 cur.execute(
-                    f"SELECT is_available FROM {db_handler.tables.MENU_ITEMS} WHERE name = %s;",
+                    f"SELECT is_available FROM {db_schema.tables.MENU_ITEMS} WHERE name = %s;",
                     (item["name"],),
                 )
                 row = cur.fetchone()
@@ -184,14 +190,14 @@ def create_order(raw_body, headers=None):
 
             # 2. Insert the main order
             cur.execute(
-                f"INSERT INTO {db_handler.tables.ORDERS} (user_id, order_id, status) VALUES (%s, %s, %s);",
-                (user_id, order_id, db_handler.order_statuses.RECEIVED),
+                f"INSERT INTO {db_schema.tables.ORDERS} (user_id, order_id, status) VALUES (%s, %s, %s);",
+                (user_id, order_id, db_schema.order_statuses.RECEIVED),
             )
 
             # 3. Insert order items (no stock deduction needed for made-to-order items)
             for item in items:
                 cur.execute(
-                    f"INSERT INTO {db_handler.tables.ORDER_ITEMS} (order_id, item_name, quantity) VALUES (%s, %s, %s);",
+                    f"INSERT INTO {db_schema.tables.ORDER_ITEMS} (order_id, item_name, quantity) VALUES (%s, %s, %s);",
                     (order_id, item["name"], item["quantity"]),
                 )
 
@@ -205,6 +211,6 @@ def create_order(raw_body, headers=None):
             "order_id": order_id,
             "user_id": user_id,
             "items": items,
-            "status": db_handler.order_statuses.RECEIVED,
+            "status": db_schema.order_statuses.RECEIVED,
         }),
     }

@@ -2,7 +2,7 @@ import base64
 import json
 import uuid
 from db import get_connection
-from handlers.auth.password import verify_auth_token
+from customer.auth.password import verify_auth_token
 
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB limit

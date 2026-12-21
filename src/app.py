@@ -1,5 +1,5 @@
 import json 
-from handlers.supporters.route_handler import route_request
+from customer.handlers.route_handler import route_request
 
 
 def lambda_handler(event, context):

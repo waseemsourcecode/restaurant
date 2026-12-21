@@ -1,6 +1,6 @@
 import json
 from db import get_connection
-from handlers.supporters.db_handler import db_handler
+from customer.handlers.db_schemas import db_handler
 
 def get_menu():
     with get_connection() as conn:
