@@ -2,7 +2,7 @@ import json
 import psycopg
 from db import get_connection
 from customer.auth.password import hash_password
-from customer.handlers.db_handler import db_handler
+from customer.handlers.db_schemas import db_schema
 
 
 def register_user(raw_body):
@@ -66,7 +66,7 @@ def register_user(raw_body):
 
                 cur.execute(
                     f"""
-                    INSERT INTO {db_handler.tables.CUSTOMER}
+                    INSERT INTO {db_schema.tables.CUSTOMERS}
                         (user_name, phone_number, email, landmark, latitude, longitude, pin_code, password_hash, user_role)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id, user_name, phone_number, email, landmark, latitude, longitude, pin_code, user_role;
@@ -80,7 +80,7 @@ def register_user(raw_body):
                         lng,
                         pin_code,
                         password_hash,
-                        db_handler.roles.CUSTOMER,
+                        db_schema.roles.CUSTOMERS,
                     ),
                 )
                 user = cur.fetchone()
