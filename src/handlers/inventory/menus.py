@@ -1,10 +1,11 @@
 import json
 from db import get_connection
+from handlers.supporters.db_handler import db_handler
 
 def get_menu():
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, name, price, quantity FROM menu_items ORDER BY id;")
+            cur.execute(f"SELECT id, name, price, quantity FROM {db_handler.tables.MENU_ITEMS} ORDER BY id;")
             items = cur.fetchall()
 
     return {
