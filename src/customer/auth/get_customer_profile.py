@@ -1,6 +1,6 @@
 import json
 from db import get_connection
-from customer.auth.password import verify_auth_token
+from customer.auth.password_utility import verify_auth_token
 from customer.handlers.db_schemas import db_schema
 
 

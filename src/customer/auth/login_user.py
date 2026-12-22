@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import json
-from customer.auth.password import verify_password, create_auth_token
+from customer.auth.password_utility import verify_password, create_auth_token
 from db import get_connection
 from customer.handlers.db_schemas import db_schema
 

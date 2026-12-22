@@ -2,7 +2,7 @@ import json
 import uuid
 from db import get_connection
 from customer.handlers.db_schemas import db_schema
-from customer.auth.password import verify_auth_token
+from customer.auth.password_utility import verify_auth_token
 
 def update_order_status_by_admin(raw_body,headers=None):
     payload,auth_error = verify_auth_token(headers)

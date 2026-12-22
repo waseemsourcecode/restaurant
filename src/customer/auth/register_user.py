@@ -1,7 +1,7 @@
 import json
 import psycopg
 from db import get_connection
-from customer.auth.password import hash_password
+from customer.auth.password_utility import hash_password
 from customer.handlers.db_schemas import db_schema
 
 
